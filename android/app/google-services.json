@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "1018626555204",
+    "project_id": "anterp-e28e5",
+    "storage_bucket": "anterp-e28e5.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:1018626555204:android:2f7fce0328269a35a3ab11",
+        "android_client_info": {
+          "package_name": "com.example.anterp"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyB5RKOBLcx6BaiEcPaQK2bQwK5iFSRqJ_U"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

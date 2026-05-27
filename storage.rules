@@ -1,0 +1,36 @@
+rules_version = '2';
+service firebase.storage {
+  match /b/{bucket}/o {
+    function signedIn() {
+      return request.auth != null;
+    }
+    function userDoc() {
+      return firestore.get(/databases/(default)/documents/users/$(request.auth.uid)).data;
+    }
+    function isAdmin() {
+      return signedIn() && userDoc().role == 'admin' && userDoc().status == 'active';
+    }
+    function isFinance() {
+      return signedIn() && userDoc().role == 'finance' && userDoc().status == 'active';
+    }
+
+    match /documents/{type}/{fileName} {
+      allow read: if signedIn();
+      allow write: if isAdmin() || isFinance();
+    }
+
+    match /students/{fileName} {
+      allow read: if signedIn();
+      allow write: if signedIn();
+    }
+
+    match /employees/{fileName} {
+      allow read: if signedIn();
+      allow write: if isAdmin();
+    }
+
+    match /{allPaths=**} {
+      allow read, write: if isAdmin();
+    }
+  }
+}

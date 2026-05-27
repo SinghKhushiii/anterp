@@ -1,0 +1,49 @@
+{
+    "flutter":  {
+                    "platforms":  {
+                                      "android":  {
+                                                      "default":  {
+                                                                      "projectId":  "anterp-e28e5",
+                                                                      "appId":  "1:1018626555204:android:2f7fce0328269a35a3ab11",
+                                                                      "fileOutput":  "android/app/google-services.json"
+                                                                  }
+                                                  },
+                                      "dart":  {
+                                                   "lib/firebase_options.dart":  {
+                                                                                     "projectId":  "anterp-e28e5",
+                                                                                     "configurations":  {
+                                                                                                            "android":  "1:1018626555204:android:2f7fce0328269a35a3ab11",
+                                                                                                            "ios":  "1:1018626555204:ios:7be5fd9ae0882ba4a3ab11",
+                                                                                                            "macos":  "1:1018626555204:ios:7be5fd9ae0882ba4a3ab11",
+                                                                                                            "web":  "1:1018626555204:web:e48096cc7a26b632a3ab11",
+                                                                                                            "windows":  "1:1018626555204:web:79bf0d599fb28238a3ab11"
+                                                                                                        }
+                                                                                 }
+                                               }
+                                  }
+                },
+    "firestore":  {
+                      "indexes":  "firestore.indexes.json",
+                      "rules":  "firestore.rules"
+                  },
+    "storage":  {
+                    "rules":  "storage.rules"
+                },
+    "functions":  {
+                      "source":  "functions"
+                  },
+    "hosting":  {
+                    "public":  "build/web",
+                    "ignore":  [
+                                   "firebase.json",
+                                   "**/.*",
+                                   "**/node_modules/**"
+                               ],
+                    "rewrites":  [
+                                     {
+                                         "source":  "**",
+                                         "destination":  "/index.html"
+                                     }
+                                 ]
+                }
+}

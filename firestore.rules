@@ -1,0 +1,213 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedIn() {
+      return request.auth != null;
+    }
+    function hasUserDoc() {
+      return signedIn() && exists(/databases/$(database)/documents/users/$(request.auth.uid));
+    }
+    function profile() {
+      return get(/databases/$(database)/documents/users/$(request.auth.uid)).data;
+    }
+    function active() {
+      return hasUserDoc() && profile().status == 'active';
+    }
+    function role() {
+      return active() ? profile().role : '';
+    }
+    function linkedId() {
+      return active() ? profile().linkedId : '';
+    }
+    function admin() {
+      return role() == 'admin';
+    }
+    function finance() {
+      return role() == 'finance';
+    }
+    function corporate() {
+      return role() == 'corporate';
+    }
+    function student() {
+      return role() == 'student';
+    }
+    function mentor() {
+      return role() == 'mentor';
+    }
+    function employee() {
+      return role() == 'employee';
+    }
+    function validRole(value) {
+      return value in ['admin', 'student', 'corporate', 'mentor', 'finance', 'employee'];
+    }
+    function selfUserCreate(uid) {
+      return signedIn()
+        && request.auth.uid == uid
+        && request.resource.data.uid == uid
+        && request.resource.data.email == request.auth.token.email
+        && validRole(request.resource.data.role)
+        && request.resource.data.status == 'active';
+    }
+
+    match /users/{uid} {
+      allow read: if admin() || (signedIn() && request.auth.uid == uid);
+      allow create: if admin() || selfUserCreate(uid);
+      allow update, delete: if admin();
+    }
+
+    match /students/{id} {
+      allow read: if signedIn();
+      allow create, update, delete: if admin();
+      allow update: if student() && linkedId() == id;
+    }
+
+    match /employees/{id} {
+      allow read: if signedIn();
+      allow create, update, delete: if admin();
+      allow update: if (employee() || mentor() || finance()) && linkedId() == id;
+    }
+
+    match /corporates/{id} {
+      allow read: if signedIn();
+      allow create, update, delete: if admin();
+      allow update: if corporate() && linkedId() == id;
+    }
+
+    match /mentors/{id} {
+      allow read: if signedIn();
+      allow create, update, delete: if admin();
+      allow update: if mentor() && linkedId() == id;
+    }
+
+    match /sprints/{id} {
+      allow read: if active();
+      allow create: if admin() || (corporate() && request.resource.data.corporateId == linkedId());
+      allow update, delete: if admin() || (corporate() && resource.data.corporateId == linkedId());
+    }
+
+    match /applications/{id} {
+      allow read: if admin()
+        || (student() && resource.data.studentId == linkedId())
+        || (corporate() && resource.data.corporateId == linkedId())
+        || mentor();
+      allow create: if admin()
+        || (student() && request.resource.data.studentId == linkedId())
+        || (corporate() && request.resource.data.corporateId == linkedId());
+      allow update: if admin()
+        || (student() && resource.data.studentId == linkedId())
+        || (corporate() && resource.data.corporateId == linkedId())
+        || mentor();
+      allow delete: if admin();
+    }
+
+    match /evaluations/{id} {
+      allow read: if admin() || mentor() || (student() && resource.data.studentId == linkedId()) || corporate();
+      allow create, update: if admin() || mentor();
+      allow delete: if admin();
+    }
+
+    match /readiness_scores/{id} {
+      allow read: if admin() || mentor() || corporate() || (student() && resource.data.studentId == linkedId());
+      allow create, update: if admin() || mentor();
+      allow delete: if admin();
+    }
+
+    match /ppo_offers/{id} {
+      allow read: if admin() || finance() || (student() && resource.data.studentId == linkedId()) || (corporate() && resource.data.corporateId == linkedId());
+      allow create, update: if admin() || (corporate() && request.resource.data.corporateId == linkedId());
+      allow delete: if admin();
+    }
+
+    match /invoices/{id} {
+      allow read: if admin() || finance() || (corporate() && resource.data.corporateId == linkedId());
+      allow create, update: if admin() || finance();
+      allow delete: if admin();
+    }
+
+    match /receipts/{id} {
+      allow read: if admin() || finance() || corporate();
+      allow create, update, delete: if admin() || finance();
+    }
+
+    match /certificates/{id} {
+      allow read: if admin() || mentor() || (student() && resource.data.studentId == linkedId());
+      allow create, update, delete: if admin() || mentor();
+    }
+
+    match /documents/{id} {
+      allow read: if admin() || finance() || mentor()
+        || (student() && resource.data.studentId == linkedId())
+        || (employee() && resource.data.employeeId == linkedId())
+        || (corporate() && resource.data.corporateId == linkedId());
+      allow create, update: if admin() || finance() || mentor();
+      allow delete: if admin();
+    }
+
+    match /notifications/{id} {
+      allow read: if admin() || (active() && resource.data.linkedId == linkedId());
+      allow create: if active();
+      allow update: if admin() || (active() && resource.data.linkedId == linkedId());
+      allow delete: if admin();
+    }
+
+    match /attendance/{id} {
+      allow read: if admin()
+        || (active() && resource.data.personId == linkedId())
+        || (mentor() && (resource.data.mentorId == linkedId() || resource.data.markedByUid == request.auth.uid))
+        || (corporate() && resource.data.corporateId == linkedId());
+      allow create: if admin() || (active() && request.resource.data.personId == linkedId());
+      allow update: if admin() || (active() && resource.data.personId == linkedId() && request.resource.data.personId == linkedId());
+      allow delete: if admin();
+    }
+
+    match /leaves/{id} {
+      allow read: if admin() || (active() && resource.data.employeeId == linkedId());
+      allow create: if admin() || (active() && request.resource.data.employeeId == linkedId());
+      allow update: if admin() || (active() && resource.data.employeeId == linkedId() && resource.data.status == 'Pending');
+      allow delete: if admin();
+    }
+
+    match /leave_balances/{id} {
+      allow read: if admin() || (active() && (id == linkedId() || resource.data.employeeId == linkedId()));
+      allow create, update: if admin() || (active() && id == linkedId() && request.resource.data.employeeId == linkedId());
+      allow delete: if admin();
+    }
+
+
+    match /salary_structures/{id} {
+      allow read: if admin() || finance() || (active() && resource.data.employeeId == linkedId());
+      allow create, update: if admin() || finance();
+      allow delete: if admin();
+    }
+
+    match /payroll_records/{id} {
+      allow read: if admin() || finance() || (active() && resource.data.employeeId == linkedId());
+      allow create, update: if admin() || finance();
+      allow delete: if admin();
+    }
+    match /counters/{id} {
+      allow read: if active();
+      allow write: if admin()
+        || (student() && id in ['applications', 'attendance'])
+        || (corporate() && id in ['sprints', 'applications', 'ppo_offers', 'attendance'])
+        || (mentor() && id in ['evaluations', 'certificates', 'documents', 'leaves', 'attendance'])
+        || (finance() && id in ['invoices', 'receipts', 'documents', 'attendance', 'leaves', 'salary_structures', 'payroll_records'])
+        || (employee() && id in ['leaves', 'attendance']);
+    }
+
+    match /audit_logs/{id} {
+      allow read: if admin();
+      allow create: if active() || (signedIn() && request.resource.data.performedByUid == request.auth.uid);
+      allow update, delete: if false;
+    }
+
+    match /{document=**} {
+      allow read, write: if admin();
+    }
+  }
+}
+
+
+
+
+
